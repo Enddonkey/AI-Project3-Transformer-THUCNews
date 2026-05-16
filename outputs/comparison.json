@@ -1,0 +1,45 @@
+{
+  "task_a_acc": 0.8676,
+  "task_b_acc": 0.83,
+  "accuracy_delta_b_minus_a": -0.03760000000000008,
+  "fixed_by_preprocessing": [
+    {
+      "index": 28,
+      "content": "调查显示：29.5%的人不满意当年所选高考专业",
+      "true": 3,
+      "pred": 2
+    },
+    {
+      "index": 178,
+      "content": "家长经验：陪孩子做家庭作业也有方法",
+      "true": 3,
+      "pred": 2
+    },
+    {
+      "index": 181,
+      "content": "顾此失彼：去海外读书选课不要贪多",
+      "true": 3,
+      "pred": 2
+    }
+  ],
+  "hurt_by_preprocessing": [
+    {
+      "index": 7,
+      "content": "去新西兰体验舌尖上的饕餮之旅(组图)",
+      "true": 3,
+      "pred": 1
+    },
+    {
+      "index": 15,
+      "content": "公共英语(PETS)写作中常见的逻辑词汇汇总",
+      "true": 3,
+      "pred": 8
+    },
+    {
+      "index": 43,
+      "content": "教育话题：不能让何川洋做“牺牲品”",
+      "true": 3,
+      "pred": 0
+    }
+  ]
+}

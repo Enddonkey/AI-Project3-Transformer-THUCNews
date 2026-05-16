@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+
+# Smoke-test outputs
+outputs/smoke/
+
+# Model checkpoints and runtime logs
+THUCNews/log/
+THUCNews/saved_dict/
+*.ckpt
+*.pt
+*.pth
+
+# Local editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

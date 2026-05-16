@@ -1,0 +1,312 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{CJKutf8}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  backgroundcolor=\color{gray!6}
+}
+
+\title{Transformer-based Chinese News Classification on THUCNews}
+\author{}
+\date{}
+
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}
+\maketitle
+
+\begin{abstract}
+This report studies the effect of simple text preprocessing on a Transformer
+encoder for Chinese news classification. Using the provided truncated THUCNews
+dataset, two settings are compared: training and testing on the original titles,
+and training and testing after punctuation and whitespace removal. The original
+setting achieves 86.76\% test accuracy, while the preprocessed setting achieves
+83.00\%. The results suggest that punctuation, digits, parentheses, and short
+structural markers can provide useful information in short Chinese news titles.
+\end{abstract}
+
+\section{Introduction}
+
+The Transformer architecture uses self-attention to model dependencies between
+tokens without recurrent computation. In text classification, this makes it
+possible to represent each token in the context of all other tokens in the same
+sequence. This project applies a Transformer encoder to the THUCNews Chinese
+news classification task and evaluates whether a simple preprocessing strategy
+improves classification performance.
+
+The original Chinese label names are 财经, 房产, 股票, 教育, 科技, 社会,
+时政, 体育, 游戏, and 娱乐. In the tables below, they are referred to by
+their English names: Finance, Real Estate, Stocks, Education, Technology,
+Society, Politics, Sports, Games, and Entertainment.
+
+\section{Theoretical Background}
+
+\subsection{Self-Attention for Text Representation}
+
+The central mechanism of the Transformer is self-attention. For each token in a
+sequence, the model constructs a query, a key, and a value vector. The attention
+score between two tokens is computed from the compatibility between the query of
+one token and the key of another token. After applying a softmax normalization,
+the output representation of each token becomes a weighted combination of value
+vectors from all tokens in the same sequence. In scaled dot-product attention,
+the score is divided by the square root of the key dimension to keep gradients
+stable when the hidden dimension is large.
+
+This mechanism is useful for news-title classification because the important
+clues in a title may be separated by several characters. For example, category
+information may come from a combination of topic words, names, numbers, and
+short contextual markers. Unlike a purely local model, self-attention allows
+each position to directly attend to every other position, making it easier to
+combine these dispersed signals into a sentence-level representation.
+
+\subsection{Multi-head Attention}
+
+Multi-head attention extends self-attention by learning several attention
+patterns in parallel. Different heads can focus on different types of
+relationships, such as topic words, named entities, numeric expressions, or
+punctuation structures. The outputs of all heads are concatenated and projected
+back into the model dimension. This improves the expressive power of the model,
+because a single attention distribution may be too limited to represent all
+useful relationships in a short title.
+
+\subsection{Positional Encoding}
+
+Self-attention itself is permutation-invariant: without additional information,
+it does not know whether one token appears before or after another. Positional
+encoding solves this problem by injecting position-dependent vectors into token
+embeddings. In this project, sinusoidal positional encodings are used. They help
+the encoder distinguish different word orders and preserve the sequential
+structure of a title. This is important because news titles are short, and small
+changes in local order can affect meaning.
+
+\subsection{Preprocessing as an Information Trade-off}
+
+Text preprocessing is often used to remove noise and reduce sparsity. In a
+character-level Chinese classifier, removing punctuation can reduce the number
+of rare symbols and make some semantic tokens appear closer together. This can
+help when punctuation is mostly decorative or inconsistent.
+
+However, preprocessing can also remove useful information. In short news titles,
+punctuation and symbols often have structural or semantic roles. Parentheses may
+mark photo galleries or named entities, quotation marks may highlight a topic or
+a special phrase, and numbers or percentages may indicate finance, education, or
+exam-related content. Therefore, aggressive punctuation removal is not always
+beneficial. The effect of preprocessing should be treated as an empirical
+question rather than an assumption.
+
+\section{Dataset}
+
+The experiment uses the truncated THUCNews dataset provided for Project 3. It
+contains 50,000 news titles split into 45,000 training samples, 2,500 validation
+samples, and 2,500 test samples. Each title is assigned one label from the ten
+news categories. The training, validation, and test sets are kept fixed for both
+experimental settings so that the two results are directly comparable.
+
+\section{Method}
+
+\subsection{Model}
+
+The provided character-level Transformer encoder is used as the classification
+model. Each title is tokenized into Chinese characters, mapped into embeddings,
+combined with positional encodings, and passed through Transformer encoder
+layers. The final hidden representation is used for 10-class classification.
+The model is trained for six epochs with cross-entropy loss.
+
+\subsection{Experimental Settings}
+
+Two required settings are evaluated:
+
+\begin{itemize}
+  \item \textbf{Task A}: use the original text without preprocessing.
+  \item \textbf{Task B}: remove punctuation and whitespace before character-level tokenization.
+\end{itemize}
+
+Task B removes ASCII punctuation, common Chinese punctuation, quotation marks,
+brackets, dashes, middle dots, and whitespace. No data augmentation or external
+pretrained model is used. Both tasks use the same random seed, training split,
+validation split, test split, and number of epochs.
+
+\section{Experimental Results}
+
+\subsection{Overall Performance}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Task & Preprocessing & Vocabulary size & Test loss & Test accuracy \\
+\midrule
+Task A & No  & 4205 & 0.4194 & 86.76\% \\
+Task B & Yes & 4166 & 0.5926 & 83.00\% \\
+\bottomrule
+\end{tabular}
+\caption{Test-set performance of the two required settings.}
+\end{table}
+
+Task A outperforms Task B by 3.76 percentage points. Although preprocessing
+slightly reduces the vocabulary size, it also removes information that may be
+useful for title classification, especially punctuation patterns, numbers,
+English abbreviations, and bracketed markers.
+
+\subsection{Validation Accuracy}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{crr}
+\toprule
+Epoch & Task A validation accuracy & Task B validation accuracy \\
+\midrule
+1 & 73.20\% & 68.04\% \\
+2 & 76.76\% & 71.24\% \\
+3 & 78.12\% & 75.96\% \\
+4 & 77.52\% & 76.36\% \\
+5 & 78.60\% & 79.20\% \\
+6 & 79.44\% & 78.68\% \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy over six epochs.}
+\end{table}
+
+\subsection{Confusion Matrices}
+
+Rows are true labels and columns are predicted labels in label-ID order 0--9.
+In this particular test split, only labels 0, 3, and 9 appear as true labels.
+
+\begin{lstlisting}
+Task A:
+[[430,  6, 45,  3, 14,  0,  0, 0,  0,  2],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  7,  2, 20,923, 14,  6,  4, 0,  4, 20],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [ 21,  8, 27, 16, 34, 15,  4, 1, 58,816]]
+
+Task B:
+[[443,  9, 36,  1,  3,  3,  1, 0,  2,  2],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  9,  8, 17,900,  5, 31, 15, 0,  6,  9],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [  0,  0,  0,  0,  0,  0,  0, 0,  0,  0],
+ [ 20, 42, 38, 19, 32, 53, 23, 6, 35,732]]
+\end{lstlisting}
+
+\section{Error Analysis}
+
+The required misclassified files were generated as
+\texttt{outputs/taskA.misclassified} and \texttt{outputs/taskB.misclassified}.
+Task A has 331 misclassified test samples, while Task B has 425. The following
+examples compare samples that changed correctness after preprocessing.
+
+\subsection{Errors Fixed by Preprocessing}
+
+\begin{longtable}{p{0.10\linewidth}p{0.42\linewidth}p{0.38\linewidth}}
+\toprule
+Index & Original sentence & Analysis \\
+\midrule
+28 & 调查显示：29.5\%的人不满意当年所选高考专业 &
+The title is about college entrance exam major choice. After punctuation removal,
+the education-related tokens become more concentrated, reducing the distracting
+effect of numeric symbols. \\
+178 & 家长经验：陪孩子做家庭作业也有方法 &
+The colon is not semantically important. The remaining tokens emphasize parent,
+child, and homework, which are strongly related to Education. \\
+181 & 顾此失彼：去海外读书选课不要贪多 &
+The main evidence, including study abroad and course selection, remains after
+preprocessing, so the title is still clearly related to Education. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Errors Introduced by Preprocessing}
+
+\begin{longtable}{p{0.10\linewidth}p{0.42\linewidth}p{0.38\linewidth}}
+\toprule
+Index & Original sentence & Analysis \\
+\midrule
+7 & 去新西兰体验舌尖上的饕餮之旅(组图) &
+The parentheses and photo-gallery marker are part of the original news-title
+style. Removing them weakens the title structure and the model predicts Real
+Estate. \\
+15 & 公共英语(PETS)写作中常见的逻辑词汇汇总 &
+The abbreviation PETS is an important clue for an English test. Removing the
+parentheses changes the local pattern around this clue, and the model predicts
+Games. \\
+43 & 教育话题：不能让何川洋做“牺牲品” &
+The phrase ``education topic'' and the quotation marks provide useful context.
+After punctuation removal, the topic boundary becomes less explicit and the
+model predicts Finance. \\
+\bottomrule
+\end{longtable}
+
+\section{Discussion}
+
+The results are consistent with the theoretical trade-off discussed above.
+Preprocessing reduces some surface variation, but the Transformer can already
+learn to assign low attention weights to unhelpful symbols when enough training
+evidence is available. At the same time, if a punctuation mark or a digit is
+informative, removing it prevents the model from using that signal at all.
+
+For this dataset, the second effect appears stronger. The samples are short news
+titles, so every character has a relatively large influence on the final
+representation. Parentheses may indicate image galleries or named entities,
+quotation marks may mark a topic phrase, and numbers may be strongly associated
+with finance, education, or test-related titles. Removing all punctuation can
+therefore reduce noise in some cases while also destroying compact category
+signals in others.
+
+A more suitable preprocessing strategy would be selective normalization. For
+example, rare or inconsistent whitespace can be normalized, while numbers,
+English abbreviations, parentheses, and quotation marks can be preserved when
+they carry semantic or topical information.
+
+\section{Conclusion}
+
+This project compared a Transformer classifier on original and preprocessed
+THUCNews titles. The original-data setting achieved higher test accuracy
+(86.76\%) than the punctuation-removal setting (83.00\%). The confusion matrices
+and error analysis indicate that simple punctuation removal can remove useful
+signals from short Chinese news titles. Thus, for this dataset, retaining the
+original text is more effective than aggressive preprocessing.
+
+\appendix
+\section{Running Output Summary}
+
+The complete console output is stored in \texttt{outputs/experiment.log}. The
+key results are summarized below.
+
+\begin{lstlisting}
+Task A:
+Test Loss: 0.42
+Test Accuracy: 86.76%
+Misclassified samples: 331
+Misclassified file: outputs\taskA.misclassified
+
+Task B:
+Test Loss: 0.59
+Test Accuracy: 83.00%
+Misclassified samples: 425
+Misclassified file: outputs\taskB.misclassified
+
+Comparison:
+Task A accuracy: 86.7600%
+Task B accuracy: 83.0000%
+Delta B - A: -3.7600%
+\end{lstlisting}
+
+\end{CJK}
+\end{document}
